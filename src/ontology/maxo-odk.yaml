@@ -3,6 +3,7 @@ title: "Medical Action Ontology"
 github_org: monarch-initiative
 repo: MAxO
 git_main_branch: master
+public_release: github
 report_fail_on: ERROR
 use_templates: TRUE
 use_dosdps: TRUE
@@ -45,13 +46,13 @@ import_group:
     - id: go
       make_base: True
     - id: ro
-      use_base: True
+      use_variant: base
     - id: so
       make_base: True
     - id: bfo
       make_base: True
     - id: uberon
-      use_base: True
+      use_variant: base
     - id: foodon
       make_base: True
       base_iris:
@@ -60,11 +61,11 @@ import_group:
     - id: nbo
       make_base: True
     - id: pato
-      use_base: True
+      use_variant: base
     - id: hp
-      use_base: True
+      use_variant: base
     - id: cl
-      use_base: True
+      use_variant: base
     - id: chebi
       make_base: TRUE
       mirror_from: http://purl.obolibrary.org/obo/upheno/chebi_slim.owl
@@ -96,19 +97,20 @@ components:
       templates:
         - maxo-in-progress.tsv
 allow_equivalents: asserted-only
-robot_report:
-  use_base_iris: True
-  fail_on : ERROR
-  use_labels : False
-  custom_profile : True
-  report_on :
-    - maxo-base.owl
-    - edit
-  sparql_test_on:
-    - maxo-base.owl
-  custom_sparql_checks :
-    - equivalent-classes
-    - owldef-self-reference
-    - iri-range
-  custom_sparql_exports : 
-    - basic-report
+robot:
+  report:
+    use_base_iris: True
+    fail_on : ERROR
+    use_labels : False
+    custom_profile : True
+    report_on :
+      - maxo-base.owl
+      - edit
+    sparql_test_on:
+      - maxo-base.owl
+    custom_sparql_checks :
+      - equivalent-classes
+      - owldef-self-reference
+      - iri-range
+    custom_sparql_exports :
+      - basic-report

@@ -66,12 +66,14 @@ $(MIRRORDIR)/obi.owl:
 
 # Workaround for https://github.com/FoodOntology/foodon/pull/293
 # Can be deleted after the next release of foodon
-mirror-foodon: | $(TMPDIR)
-	if [ $(MIR) = true ]; then curl -L $(OBOBASE)/foodon.owl --create-dirs -o $(MIRRORDIR)/foodon.owl --retry 4 --max-time 200 &&\
-		$(ROBOT) convert -i $(MIRRORDIR)/foodon.owl -o $@.tmp.owl && \
-		$(ROBOT) remove -i $@.tmp.owl --base-iri http://purl.obolibrary.org/obo/PO_ --base-iri http://purl.obolibrary.org/obo/FOODON_ --axioms external --preserve-structure false --trim false -o $@.tmp.owl &&\
-		$(ROBOT) remove -i $@.tmp.owl --term "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" -o $@.tmp.owl &&\
-		mv $@.tmp.owl $(TMPDIR)/$@.owl; fi
+ifeq ($(MIR),true)
+$(MIRRORDIR)/foodon.owl: download-mirror-foodon
+	@if [ -f $(TMPDIR)/download-mirror-foodon.owl ]; then \
+	        $(ROBOT) remove -i $(TMPDIR)/download-mirror-foodon.owl --base-iri http://purl.obolibrary.org/obo/PO_ --base-iri http://purl.obolibrary.org/obo/FOODON_ --axioms external --preserve-structure false --trim false \
+	                 remove --term "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" \
+	                 convert --format ofn -o $@ ; \
+	fi
+endif
 
 
 #########################################
@@ -147,13 +149,9 @@ prepare_release: maxoa
 
 prepare_release_fast: maxoa
 
-RELEASE_ASSETS_AFTER_RELEASE+= $(MAXOA_DIRECTORY)/$(MAXOA_FILENAME)
-
-.PHONY: public_release
-public_release:
-	@test $(GHVERSION)
-	ls -alt $(RELEASE_ASSETS_AFTER_RELEASE)
-	gh release create $(GHVERSION) --title "$(VERSION) Release" --draft $(RELEASE_ASSETS_AFTER_RELEASE) --generate-notes
+# ODK's public_release (public_release: github in maxo-odk.yaml) uploads
+# $(RELEASED_ASSETS) to a new GitHub release, published straight away.
+RELEASED_ASSETS += $(MAXOA_DIRECTORY)/$(MAXOA_FILENAME)
 
 
 #########################################
