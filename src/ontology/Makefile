@@ -12,7 +12,7 @@
 
 
 # Fingerprint of the configuration file when this Makefile was last generated
-CONFIG_HASH               = 2ac251d3460a1fc391161b3f2a25466f9ac61b7a25fcab90890f6ab671090a9a
+CONFIG_HASH               = 27e506d0f638b691a3bed73cdd892d1a22e61110f43290dcd9a1e0c96c09d94a
 
 # ----------------------------------------
 # Common variables
@@ -51,8 +51,7 @@ ODK_RESOURCES_DIR        ?= /tools/resources
 SRC                       = $(ONT)-edit.$(EDIT_FORMAT)
 OTHER_SRC                 = $(PATTERNDIR)/definitions.owl \
                             $(COMPONENTSDIR)/maxo-deprecated.owl \
-                            $(COMPONENTSDIR)/maxo-xrefs.owl \
-                            $(COMPONENTSDIR)/maxo-template.owl
+                            $(COMPONENTSDIR)/maxo-xrefs.owl
 CATALOG                   = catalog-v001.xml
 EXTENDED_PREFIX_MAP       = $(TMPDIR)/obo.epm.json
 EDIT_PREPROCESSED         = $(TMPDIR)/$(ONT)-preprocess.owl
@@ -715,12 +714,6 @@ $(COMPONENTSDIR)/maxo-xrefs.owl: $(TMPDIR)/stamp-component-maxo-xrefs.owl \
 	                  $(ANNOTATE_CONVERT_FILE)
 .PRECIOUS: $(COMPONENTSDIR)/maxo-xrefs.owl
 
-$(COMPONENTSDIR)/maxo-template.owl: $(TMPDIR)/stamp-component-maxo-template.owl \
-                $(TEMPLATEDIR)/maxo-in-progress.tsv
-	$(ROBOT) template --template $(TEMPLATEDIR)/maxo-in-progress.tsv \
-	                  $(ANNOTATE_CONVERT_FILE)
-.PRECIOUS: $(COMPONENTSDIR)/maxo-template.owl
-
 endif # COMP=true
 
 .PHONY: all_components
@@ -730,14 +723,12 @@ all_components: $(OTHER_SRC)
 recreate-components:
 	$(MAKE) --assume-new=$(TMPDIR)/stamp-component-maxo-deprecated.owl \
 	        --assume-new=$(TMPDIR)/stamp-component-maxo-xrefs.owl \
-	        --assume-new=$(TMPDIR)/stamp-component-maxo-template.owl \
 	        COMP=true IMP=false MIR=true PAT=true all_components
 
 .PHONY: no-mirror-recreate-components
 no-mirror-recreate-components:
 	$(MAKE) --assume-new=$(TMPDIR)/stamp-component-maxo-deprecated.owl \
 	        --assume-new=$(TMPDIR)/stamp-component-maxo-xrefs.owl \
-	        --assume-new=$(TMPDIR)/stamp-component-maxo-template.owl \
 	        COMP=true IMP=false MIR=false PAT=true all_components
 
 .PHONY: recreate-%
