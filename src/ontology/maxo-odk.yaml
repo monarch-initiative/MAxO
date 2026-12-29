@@ -6,8 +6,7 @@ git_main_branch: master
 public_release: github
 report_fail_on: ERROR
 use_templates: TRUE
-use_dosdps: TRUE
-dosdp_tools_options: "--obo-prefixes=true"
+use_dosdps: FALSE
 namespaces: 
   - http://purl.obolibrary.org/obo/MAXO_
 release_artefacts: 
@@ -76,10 +75,6 @@ import_group:
     - id: pr
       make_base: TRUE
       mirror_from: https://raw.githubusercontent.com/obophenotype/pro_obo_slim/master/pr_slim.owl
-pattern_pipelines_group:
-  products:
-    - id: manual
-      dosdp_tools_options: "--obo-prefixes=true"
 robot_java_args: '-Xmx8G'
 components:
   products:
