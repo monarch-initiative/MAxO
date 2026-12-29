@@ -42,15 +42,6 @@ $(PATTERNDIR)/definitions.owl: $(DOSDP_OWL_FILES_DEFAULT)   $(DOSDP_OWL_FILES_MA
 endif
 
 #########################################
-### Generating all ROBOT templates ######
-#########################################
-
-TEMPLATE_URL_MAXO=https://docs.google.com/spreadsheets/d/e/2PACX-1vTcCsupbjr3kEke__ymYi-JkAYoHhliC79FKBYALcQAcJNAwikJlNN5DcwzdAVqBFnj2-ix1cixKyv-/pub?gid=0&single=true&output=tsv
-
-$(TEMPLATEDIR)/maxo-in-progress.tsv:
-	wget "$(TEMPLATE_URL_MAXO)" -O $@
-
-#########################################
 ### Custom import or mirror configs #####
 #########################################
 
