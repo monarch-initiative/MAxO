@@ -1,0 +1,1 @@
+MAxO no longer uses DOSDP patterns. The pattern-generated terms were merged into `src/ontology/maxo-edit.owl`. The old patterns and tables are kept in `data/archived` for reference and are not used by the build.
