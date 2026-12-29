@@ -145,7 +145,7 @@ LINKML_DATA =         $(TMPDIR)/maxo-linkml.yaml
 LINKML_REPORT =       $(REPORTDIR)/maxo-linkml-validation.txt
 
 # Always rebuilt from the files as they are on disk: no prerequisites on $(OTHER_SRC),
-# which would otherwise trigger the DOSDP/template pipelines just to validate.
+# which would otherwise rebuild the template component just to validate.
 .PHONY: linkml_source_force
 $(LINKML_SOURCE): linkml_source_force | $(TMPDIR)
 	$(ROBOT) merge -i $(SRC) $(patsubst %, -i %, $(OTHER_SRC)) --collapse-import-closure false \

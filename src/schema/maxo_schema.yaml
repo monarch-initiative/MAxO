@@ -266,9 +266,10 @@ slots:
     description: Only ever asserted as true, typed xsd:boolean.
   replaced_by:
     slot_uri: IAO:0100001
-    range: uriorcurie
     pattern: "^[A-Za-z][A-Za-z0-9_]*:\\d+$"
-    description: Term replaced by (an IRI, not a literal; may be in another OBO ontology).
+    description: >-
+      Term replaced by: the ID as a string literal, not an IRI (same as HPO).
+      May be in another OBO ontology.
   alternative_ids:
     slot_uri: oboInOwl:hasAlternativeId
     multivalued: true
