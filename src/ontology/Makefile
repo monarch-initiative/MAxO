@@ -12,7 +12,7 @@
 
 
 # Fingerprint of the configuration file when this Makefile was last generated
-CONFIG_HASH               = 27e506d0f638b691a3bed73cdd892d1a22e61110f43290dcd9a1e0c96c09d94a
+CONFIG_HASH               = 3e93280d75326af8c2f230857f0de43dd89e91efd8c9b669b347ca306fd41a0b
 
 # ----------------------------------------
 # Common variables
@@ -43,14 +43,12 @@ SCRIPTSDIR                = ../scripts
 SPARQLDIR                 = ../sparql
 COMPONENTSDIR             = components
 TEMPLATEDIR               = ../templates
-PATTERNDIR                = ../patterns
 PATCHESDIR                = $(TMPDIR)/patches
 ODK_RESOURCES_DIR        ?= /tools/resources
 
 # Files
 SRC                       = $(ONT)-edit.$(EDIT_FORMAT)
-OTHER_SRC                 = $(PATTERNDIR)/definitions.owl \
-                            $(COMPONENTSDIR)/maxo-deprecated.owl \
+OTHER_SRC                 = $(COMPONENTSDIR)/maxo-deprecated.owl \
                             $(COMPONENTSDIR)/maxo-xrefs.owl
 CATALOG                   = catalog-v001.xml
 EXTENDED_PREFIX_MAP       = $(TMPDIR)/obo.epm.json
@@ -136,7 +134,7 @@ config_check:
 	fi
 
 .PHONY: test
-test: odkversion validate_idranges dosdp_validation \
+test: odkversion validate_idranges \
       reason_test sparql_test robot_reports \
       $(REPORTDIR)/validate_profile_owl2dl_$(ONT).owl.txt
 	@echo "INFO: Finished running all tests successfully."
@@ -603,7 +601,7 @@ $(PRESEED): $(SRCMERGED) | $(TMPDIR)
 	$(ROBOT) query --input $< --format --csv \
 	               --query $(SPARQLDIR)/terms.sparql $@
 
-$(IMPORTSEED): $(PRESEED) $(TMPDIR)/all_pattern_terms.txt | $(TMPDIR)
+$(IMPORTSEED): $(PRESEED) | $(TMPDIR)
 	cat $^ | sort | uniq > $@
 
 # Import modules
@@ -744,180 +742,6 @@ no-mirror-recreate-%:
 
 
 # ----------------------------------------
-# DOSDP templates/patterns
-# ----------------------------------------
-
-PATTERN_TESTER          = dosdp validate -i
-DOSDPT                  = dosdp-tools
-PATTERN_RELEASE_FILES   = $(PATTERNDIR)/definitions.owl $(PATTERNDIR)/pattern.owl
-
-ALL_PATTERN_FILES       = $(wildcard $(PATTERNDIR)/dosdp-patterns/*.yaml)
-ALL_PATTERN_NAMES       = $(strip $(basename $(notdir $(ALL_PATTERN_FILES))))
-
-PATTERN_CLEAN_FILES     = $(PATTERNDIR)/all_pattern_terms.txt \
-                          $(DOSDP_OWL_FILES_DEFAULT) $(DOSDP_TERM_FILES_DEFAULT) \
-                          $(DOSDP_OWL_FILES_MANUAL) $(DOSDP_TERM_FILES_MANUAL)
-
-EXTERNAL_PATTERN_URLS   = $(strip $(shell test -f $(PATTERNDIR)/dosdp-patterns/external.txt && grep -v ^\# $(PATTERNDIR)/dosdp-patterns/external.txt))
-
-.PHONY: pattern_clean
-pattern_clean:
-	rm -f $(PATTERN_CLEAN_FILES)
-
-# Validation only reads the pattern files, so it runs regardless of PAT
-.PHONY: pattern_schema_checks dosdp_validation
-pattern_schema_checks dosdp_validation: $(TMPDIR)/stamp-pattern-schema-checks
-
-$(TMPDIR)/stamp-pattern-schema-checks: $(ALL_PATTERN_FILES) | $(TMPDIR)
-	$(PATTERN_TESTER) $(PATTERNDIR)/dosdp-patterns
-	touch $@
-
-ifeq ($(PAT),true)
-
-.PHONY: patterns dosdp
-patterns dosdp: dosdp_validation $(PATTERNDIR)/pattern.owl $(PATTERNDIR)/definitions.owl
-
-.PHONY: download_patterns
-download_patterns: | $(TMPDIR)
-	mkdir -p $(TMPDIR)/dosdp
-	@status=0 ; \
-	for url in $(EXTERNAL_PATTERN_URLS) ; do \
-	        odk-helper download --output $(TMPDIR)/dosdp/$${url##*/} \
-	                            --reference $(PATTERNDIR)/dosdp-patterns/$${url##*/} \
-	                            $$url || status=1 ; \
-	done ; \
-	if [ $$status -ne 0 ]; then \
-	        rm -f $(TMPDIR)/dosdp/*.info ; \
-	fi ; \
-	exit $$status
-
-.PHONY: update_patterns
-update_patterns: download_patterns
-	@for f in $$(find $(TMPDIR) -type f -path '$(TMPDIR)/dosdp/*.yaml') ; do \
-	        cp $$f $(PATTERNDIR)/dosdp-patterns ; \
-	done
-
-ifeq ($(MIR),true)
-$(PATTERNDIR)/dosdp-patterns/%.yaml: download_patterns
-	@if [ -f $(TMPDIR)/dosdp/$*.yaml ]; then \
-	        cp $(TMPDIR)/dosdp/$*.yaml $@ ; \
-	fi
-endif
-
-# DOSDP pipelines
-# ----------------------------------------
-# Each pipeline gets its own directory structure.
-
-# DOSDP default pipeline
-DOSDP_TSV_FILES_DEFAULT     = $(wildcard $(PATTERNDIR)/data/default/*.tsv)
-DOSDP_PATTERN_NAMES_DEFAULT = $(strip $(basename $(notdir $(DOSDP_TSV_FILES_DEFAULT))))
-DOSDP_OWL_FILES_DEFAULT     = $(foreach name, $(DOSDP_PATTERN_NAMES_DEFAULT), $(PATTERNDIR)/data/default/$(name).ofn)
-DOSDP_TERM_FILES_DEFAULT    = $(foreach name, $(DOSDP_PATTERN_NAMES_DEFAULT), $(PATTERNDIR)/data/default/$(name).txt)
-DOSDP_YAML_FILES_DEFAULT    = $(foreach name, $(DOSDP_PATTERN_NAMES_DEFAULT), $(PATTERNDIR)/dosdp-patterns/$(name).yaml)
-
-$(DOSDP_OWL_FILES_DEFAULT): $(EDIT_PREPROCESSED) $(DOSDP_TSV_FILES_DEFAULT) $(ALL_PATTERN_FILES)
-	if [ "${DOSDP_PATTERN_NAMES_DEFAULT}" ] ; then \
-	        $(DOSDPT) generate --catalog=$(CATALOG) \
-	                           --infile=$(PATTERNDIR)/data/default/ \
-	                           --template=$(PATTERNDIR)/dosdp-patterns \
-	                           --batch-patterns="$(DOSDP_PATTERN_NAMES_DEFAULT)" \
-	                           --ontology=$< \
-	                           --obo-prefixes=true \
-	                           --outfile=$(PATTERNDIR)/data/default ; \
-	fi
-
-.PHONY: dosdp-docs-default
-dosdp-docs-default: $(EDIT_PREPROCESSED) $(DOSDP_TSV_FILES_DEFAULT) $(DOSDP_YAML_FILES_DEFAULT)
-	mkdir -p $(DOCSDIR)/patterns/default
-	$(DOSDPT) docs --obo-prefixes=true \
-	               --catalog=$(CATALOG) \
-	               --ontology=$< \
-	               --infile=$(PATTERNDIR)/data/default \
-	               --template=$(PATTERNDIR)/dosdp-patterns \
-	               --batch-patterns="$(DOSDP_PATTERN_NAMES_DEFAULT)" \
-	               --data-location-prefix=https://github.com/monarch-initiative/MAxO/tree/master/src/patterns/data/default \
-	               --outfile=$(DOCSDIR)/patterns/default
-
-# DOSDP manual pipeline
-DOSDP_TSV_FILES_MANUAL     = $(wildcard $(PATTERNDIR)/data/manual/*.tsv)
-DOSDP_PATTERN_NAMES_MANUAL = $(strip $(basename $(notdir $(DOSDP_TSV_FILES_MANUAL))))
-DOSDP_OWL_FILES_MANUAL     = $(foreach name, $(DOSDP_PATTERN_NAMES_MANUAL), $(PATTERNDIR)/data/manual/$(name).ofn)
-DOSDP_TERM_FILES_MANUAL    = $(foreach name, $(DOSDP_PATTERN_NAMES_MANUAL), $(PATTERNDIR)/data/manual/$(name).txt)
-DOSDP_YAML_FILES_MANUAL    = $(foreach name, $(DOSDP_PATTERN_NAMES_MANUAL), $(PATTERNDIR)/dosdp-patterns/$(name).yaml)
-
-$(DOSDP_OWL_FILES_MANUAL): $(EDIT_PREPROCESSED) $(DOSDP_TSV_FILES_MANUAL) $(ALL_PATTERN_FILES)
-	if [ "${DOSDP_PATTERN_NAMES_MANUAL}" ] ; then \
-	        $(DOSDPT) generate --catalog=$(CATALOG) \
-	                           --infile=$(PATTERNDIR)/data/manual \
-	                           --template=$(PATTERNDIR)/dosdp-patterns/ \
-	                           --batch-patterns="$(DOSDP_PATTERN_NAMES_MANUAL)" \
-	                           --ontology=$< \
-	                           --obo-prefixes=true \
-	                           --outfile=$(PATTERNDIR)/data/manual; \
-	fi
-
-.PHONY: dosdp-docs-manual
-dosdp-docs-manual: $(EDIT_PREPROCESSED) $(DOSDP_TSV_FILES_MANUAL) $(DOSDP_YAML_FILES_MANUAL)
-	mkdir -p $(DOCSDIR)/patterns/manual
-	$(DOSDPT) docs --obo-prefixes=true \
-	               --catalog=$(CATALOG) \
-	               --ontology=$< \
-	               --infile=$(PATTERNDIR)/data/manual \
-	               --template=$(PATTERNDIR)/dosdp-patterns \
-	               --batch-patterns="$(DOSDP_PATTERN_NAMES_MANUAL)" \
-	               --data-location-prefix=https://github.com/monarch-initiative/MAxO/tree/master/src/patterns/data/manual \
-	               --outfile=$(DOCSDIR)/patterns/manual
-
-# Template seeds
-# ----------------------------------------
-
-$(PATTERNDIR)/data/default/%.txt: $(PATTERNDIR)/dosdp-patterns/%.yaml $(PATTERNDIR)/data/default/%.tsv
-	$(DOSDPT) terms --infile=$(PATTERNDIR)/data/default/$*.tsv --template $< \
-	                --obo-prefixes=true --outfile=$@
-
-$(PATTERNDIR)/data/manual/%.txt: $(PATTERNDIR)/dosdp-patterns/%.yaml $(PATTERNDIR)/data/manual/%.tsv
-	$(DOSDPT) terms --infile=$(PATTERNDIR)/data/manual/$*.tsv --template $< \
-	                --obo-prefixes=true --outfile=$@
-
-# Generating the seed file from all the TSVs.
-$(TMPDIR)/all_pattern_terms.txt: $(DOSDP_TERM_FILES_DEFAULT) \
-                                 $(DOSDP_TERM_FILES_MANUAL) \
-                                 $(TMPDIR)/pattern_owl_seed.txt
-	cat $^ | sort | uniq > $@
-
-$(TMPDIR)/pattern_owl_seed.txt: $(PATTERNDIR)/pattern.owl
-	$(ROBOT) query --input $< --use-graphs true --format csv \
-	               --query $(SPARQLDIR)/terms.sparql $@
-
-# Pattern pipeline main targets: the generated OWL files
-# ----------------------------------------
-
-# An ontology of all DOSDP patterns
-$(PATTERNDIR)/pattern.owl: $(ALL_PATTERN_FILES)
-	$(DOSDPT) prototype --template=$(PATTERNDIR)/dosdp-patterns \
-	                    --obo-prefixes=true --outfile=$@
-
-# The component containing all pattern-derived axioms
-$(PATTERNDIR)/definitions.owl: $(DOSDP_OWL_FILES_DEFAULT) \
-                               $(DOSDP_OWL_FILES_MANUAL)
-	if [ "${DOSDP_PATTERN_NAMES_DEFAULT}" ] \
-	        || [ "${DOSDP_PATTERN_NAMES_MANUAL}" ] ; then \
-	        $(ROBOT) merge $(addprefix --input , $^) \
-	                 annotate --ontology-iri $(ONTBASE)/patterns/definitions.owl \
-	                          --version-iri $(ONTBASE)/releases/$(TODAY)/patterns/definitions.owl \
-	                          --annotation owl:versionInfo $(VERSION) \
-	                 convert --format ofn --output $@ ; \
-	fi
-
-else # PAT=false
-# Even if pattern generation is disabled, we still extract a seed from definitions.owl
-$(TMPDIR)/all_pattern_terms.txt: $(PATTERNDIR)/definitions.owl
-	$(ROBOT) query --input $< --use-graphs true --format csv \
-	               --query $(SPARQLDIR)/terms.sparql $@
-endif
-
-
-# ----------------------------------------
 # Release artefacts
 # ----------------------------------------
 
@@ -1017,7 +841,6 @@ $(ONT)-full.json: $(ONT)-full.owl
 
 ASSETS          = $(MAIN_FILES) \
                   $(IMPORT_FILES) \
-                  $(PATTERN_RELEASE_FILES) \
                   $(REPORT_FILES)
 
 # All the files that are part of a release (excepted mappings).
@@ -1119,7 +942,6 @@ update_repo:
 
 .PHONY: clean
 clean:
-	$(MAKE) pattern_clean
 	for dir in $(MIRRORDIR) $(TMPDIR) ; do \
 	        reldir=$$(realpath --relative-to=$$(pwd) $$dir) ; \
 	        case $$reldir in .*|"") ;; *) rm -rf $$reldir/* ;; esac \
@@ -1142,13 +964,6 @@ explain_unsat: $(EDIT_PREPROCESSED)
 
 # Validation of TSV files
 # ----------------------------------------
-
-ALL_TSV_FILES = $(DOSDP_TSV_FILES_DEFAULT) \
-                $(DOSDP_TSV_FILES_MANUAL)
-
-.PHONY: validate-all-tsv
-validate-all-tsv: $(ALL_TSV_FILES)
-	$(MAKE) validate-tsv TSV="$^"
 
 .PHONY: validate-tsv
 validate-tsv: $(TSV) | $(TMPDIR)
@@ -1211,24 +1026,12 @@ Imports management:
 					as 'is_large'.
 * $(MIRRORDIR)/%.owl:				Refresh a single mirror.
 
-DOSDP templates
-* dosdp:			Run the DOSDP patterns pipeline: Run tests, then build OWL files
-				from the tables.
-* patterns:			Alias of the 'dosdp' command.
-* pattern_clean:		Delete all temporary pattern files.
-* dosdp_validation:		Run all validation checks on DOSDP template files and tables.
-* pattern_schema_checks:	Alias of the 'dosdp_validation' command.
-* update_patterns:		Pull updated patterns listed in dosdp-patterns/external.txt.
-* dosdp-matches-%:		Run the DOSDP matches/query pipeline as configured in your project.
-* dosdp-docs-%:                 Generate the documentation for a given DOSDP pipeline.
-
 Editor utilities:
 * validate_idranges:	Make sure your ID ranges file is formatted correctly.
 * normalize_src:	Load and save your maxo-edit file after you to make sure it is
 			serialised correctly
 * explain_unsat:	Produce explanations (in $(TMPDIR)/explain_unsat.md) for a random sample of
 			unsatisfiable classes in your ontology (if any).
-* validate-all-tsv:	Check all your tsv files for possible problems in syntax.
 * release_diff:		Create a diff between the current release and the new release
 * apply_patches:	Apply any patch found in $(PATCHESDIR).
 

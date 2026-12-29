@@ -74,38 +74,8 @@ the ontology starter kit. It is safe to remove these.
 
 ## Design patterns
 
-You can automate (class) term generation from design patterns by placing DOSDP
-yaml file and tsv files under src/patterns. Any pair of files in this
-folder that share a name (apart from the extension) are assumed to be
-a DOSDP design pattern and a corresponding tsv specifying terms to
-add.
-
-Design patterns can be used to maintain and generate complete terms
-(names, definitions, synonyms etc) or to generate logical axioms
-only, with other axioms being maintained in editors file.  This can be
-specified on a per-term basis in the TSV file.
-
-Design pattern docs are checked for validity via Travis, but can be
-tested locally using
-
-`./run.sh make patterns`
-
-In addition to running standard tests, this command generates an owl
-file (`src/patterns/pattern.owl`), which demonstrates the relationships
-between design patterns.
-
-(At the time of writing, the following import statements need to be
-added to `src/patterns/pattern.owl` for all imports generated in
-`src/imports/*_import.owl`.   This will be automated in a future release.')
-
-To compile design patterns to terms run:
-
-`./run.sh make ../patterns/definitions.owl`
-
-This generates a file (`src/patterns/definitions.owl`).  You then need
-to add an import statement to the editor's file to import the
-definitions file.
-
+MAxO no longer uses DOSDP patterns. All terms are edited directly in `maxo-edit.owl`.
+The old pattern files and tables are in `src/patterns/data/archived`.
 
 ## Release Manager notes
 
