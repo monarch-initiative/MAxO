@@ -1,6 +1,6 @@
 # Instructions for agents
 
-MAxO is an OWL ontology managed with the Ontology Development Kit (ODK). Read the [curation guide](CONTRIBUTORS.md) before you change any term.
+MAxO is an OWL ontology managed with the Ontology Development Kit (ODK). Read the [curation guide](CONTRIBUTING.md) before you change any term.
 
 ## Run the QC before every push
 
