@@ -12,7 +12,7 @@
 
 
 # Fingerprint of the configuration file when this Makefile was last generated
-CONFIG_HASH               = 3e93280d75326af8c2f230857f0de43dd89e91efd8c9b669b347ca306fd41a0b
+CONFIG_HASH               = fcf4868037dbd1c85921f22fbba804edd143fa92e877b80b84a8f19f8de45470
 
 # ----------------------------------------
 # Common variables
@@ -221,7 +221,7 @@ $(EDIT_PREPROCESSED): $(SRC)
 # ROBOT reports
 # ----------------------------------------
 
-OBO_REPORT              = maxo-base.owl-obo-report $(SRC)-obo-report
+OBO_REPORT              = maxo-base.owl-obo-report
 REPORTS                 = $(OBO_REPORT)
 REPORT_FILES            = $(foreach report, $(REPORTS), $(REPORTDIR)/$(report).tsv)
 REPORT_FAIL_ON          = ERROR
@@ -235,12 +235,6 @@ robot_reports: $(REPORT_FILES)
 all_reports: custom_reports robot_reports
 
 $(REPORTDIR)/%-obo-report.tsv: % | $(REPORTDIR)
-	$(ROBOT) report --input $< $(REPORT_LABEL) $(REPORT_PROFILE_OPTS) \
-	                --fail-on $(REPORT_FAIL_ON) \
-	                --base-iri http://purl.obolibrary.org/obo/MAXO_ \
-	                --print 5 --output $@
-
-$(REPORTDIR)/$(SRC)-obo-report.tsv: $(SRCMERGED) | $(REPORTDIR)
 	$(ROBOT) report --input $< $(REPORT_LABEL) $(REPORT_PROFILE_OPTS) \
 	                --fail-on $(REPORT_FAIL_ON) \
 	                --base-iri http://purl.obolibrary.org/obo/MAXO_ \

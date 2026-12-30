@@ -66,6 +66,7 @@ It ends with `MAXO QUALITY CONTROL: PASSED` if everything is ok. Otherwise look 
 |---|---|
 | `duplicate_label`, `duplicate_exact_synonym`, `duplicate_label_synonym` | The term probably exists already. Use the existing one, or fix the synonym |
 | `missing_definition` | Add a definition (`IAO:0000115`, not a comment) |
+| `missing_superclass` | Add a parent, or fix the logical definition so that the reasoner finds one |
 | `misused_obsolete_label` | The label starts with "obsolete", but `owl:deprecated` is missing |
 | `missing_obsolete_label` | The term is deprecated, but the label does not start with "obsolete" |
 | `deprecated_class_reference` | An obsolete term still has a parent, a child or a logical definition |
