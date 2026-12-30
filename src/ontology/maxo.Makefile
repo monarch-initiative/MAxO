@@ -9,7 +9,7 @@
 
 # Will be available in ODK 1.5 (https://github.com/INCATools/ontology-development-kit/pull/803)
 
-test: maxo-base.json
+test: maxo-base.json validate_linkml
 
 .PHONY: test
 test_fast:
@@ -136,7 +136,7 @@ RELEASED_ASSETS += $(MAXOA_DIRECTORY)/$(MAXOA_FILENAME)
 # Translates the MAxO source (edit file + components, no imports) into YAML and
 # validates it against src/schema/maxo_schema.yaml. Catches metadata drift such as
 # dce vs dcterms, http vs https ORCIDs, IRI-valued xrefs and untyped dates (#724).
-# Full report: $(REPORTDIR)/maxo-linkml-validation.txt (one line per problem).
+# Part of `make test`. Full report: $(REPORTDIR)/maxo-linkml-validation.txt (one line per problem).
 
 LINKML_SCHEMA =       ../schema/maxo_schema.yaml
 LINKML_CONFIG =       ../schema/validation-config.yaml
@@ -155,13 +155,15 @@ $(LINKML_SOURCE): linkml_source_force | $(TMPDIR)
 $(LINKML_DATA): $(LINKML_SOURCE) $(LINKML_SCHEMA) $(SCRIPTSDIR)/maxo_to_linkml.py
 	python3 $(SCRIPTSDIR)/maxo_to_linkml.py --schema $(LINKML_SCHEMA) -o $@ $<
 
-# Writes the report, prints a per-message-type summary, and fails if any ERROR remains.
+# Writes the report, prints all errors and a count of the warnings, and fails if any ERROR remains.
 .PHONY: validate_linkml
 validate_linkml: $(LINKML_DATA) $(LINKML_CONFIG) | $(REPORTDIR)
-	linkml-validate --config $(LINKML_CONFIG) -s $(LINKML_SCHEMA) $< > $(LINKML_REPORT); \
+	@echo "Validating the metadata with LinkML..."
+	@linkml-validate --config $(LINKML_CONFIG) -s $(LINKML_SCHEMA) $< > $(LINKML_REPORT); \
 		status=$$?; \
 		python3 $(SCRIPTSDIR)/maxo_to_linkml.py --report $< $(LINKML_REPORT) || exit 1; \
-		sed -E -e "s/ in \/.*$$//" -e "s/'[^']*' (does not match|is not)/<value> \1/" $(LINKML_REPORT) | sort | uniq -c | sort -rn; \
+		sed -n -E "s/^\[ERROR\] \[[^]]*\] /ERROR: /p" $(LINKML_REPORT); \
+		sed -n -E "s/^\[WARN\] \[[^]]*\] (.*) in \/.*$$/WARN: \1/p" $(LINKML_REPORT) | sort | uniq -c; \
 		echo "Full report: $(LINKML_REPORT)"; \
 		exit $$status
 

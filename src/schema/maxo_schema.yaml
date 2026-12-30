@@ -231,10 +231,10 @@ slots:
   xrefs:
     slot_uri: oboInOwl:hasDbXref
     multivalued: true
-    pattern: "^[A-Za-z][A-Za-z0-9_.-]*:\\S+$"
+    pattern: "^([A-Za-z][A-Za-z0-9_.-]*:\\S+|<https://orcid\\.org/\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]>)$"
     description: >-
-      Database cross-references are string literals in CURIE (or URL) form,
-      never IRIs.
+      Database cross-references are string literals in CURIE (or URL) form.
+      The exception are ORCIDs, which may be IRIs (same as HPO).
   subclass_of:
     slot_uri: rdfs:subClassOf
     range: uriorcurie

@@ -27,7 +27,7 @@ First check that the term does not exist yet. Search for the label AND for likel
 | Field | Property | Required | Notes |
 |---|---|---|---|
 | Label | `rdfs:label` | yes | Unique, one per term |
-| Definition | `IAO:0000115` | yes | Unique, one per term. Add the source as a `hasDbXref` on the definition, preferably a PMID (`PMID:26451605`) |
+| Definition | `IAO:0000115` | yes | Unique, one per term. Add the source as a `hasDbXref` on the definition, preferably a PMID (`PMID:26451605`). Write IDs with a prefix and web pages as full URLs, both as text. Only ORCIDs are IRIs |
 | Parent | `SubClassOf` | yes | The most specific MAxO term that is always true for the new term |
 | Synonyms | `hasExactSynonym`, `hasBroadSynonym`, `hasNarrowSynonym`, `hasRelatedSynonym` | no | Must not repeat the label, or be the label or exact synonym of another term. For abbreviations, add the synonym type `OMO:0003000` |
 | Creator | `dcterms:creator` | yes | Your ORCID as an IRI (`https://orcid.org/0000-...`) |
@@ -69,6 +69,8 @@ It ends with `MAXO QUALITY CONTROL: PASSED` if everything is ok. Otherwise look 
 | `misused_obsolete_label` | The label starts with "obsolete", but `owl:deprecated` is missing |
 | `missing_obsolete_label` | The term is deprecated, but the label does not start with "obsolete" |
 | `deprecated_class_reference` | An obsolete term still has a parent, a child or a logical definition |
+
+The QC also checks the metadata against a [LinkML schema](src/schema/maxo_schema.yaml) (e.g. the format of xrefs, dates and ORCIDs). The errors, with the term IDs, are in `src/ontology/reports/maxo-linkml-validation.txt`. Warnings do not fail the QC.
 
 The QC rebuilds files in `src/ontology/components/` and `src/ontology/reports/`. Do not commit those changes. To undo them:
 
