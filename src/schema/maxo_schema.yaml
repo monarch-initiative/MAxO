@@ -92,8 +92,7 @@ classes:
         description: Only MAXO terms may be annotated in the MAxO source.
       label:
         required: true
-      definition:
-        recommended: true
+      # Missing definitions of live terms are an error in the ROBOT report. Obsolete terms have none.
     # gen-json-schema (linkml 1.9) makes every slot named in a rule `required` and
     # ignores min/max cardinality there, so presence is expressed with value_presence.
     rules:
