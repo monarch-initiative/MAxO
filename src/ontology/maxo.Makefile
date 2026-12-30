@@ -9,7 +9,7 @@
 
 # Will be available in ODK 1.5 (https://github.com/INCATools/ontology-development-kit/pull/803)
 
-test: maxo-base.json
+test: maxo-base.json validate_linkml
 
 .PHONY: test
 test_fast:
@@ -129,6 +129,43 @@ prepare_release_fast: maxoa
 # $(RELEASED_ASSETS) to a new GitHub release, published straight away.
 RELEASED_ASSETS += $(MAXOA_DIRECTORY)/$(MAXOA_FILENAME)
 
+
+#########################################
+### LinkML metadata validation ##########
+#########################################
+# Translates the MAxO source (edit file + components, no imports) into YAML and
+# validates it against src/schema/maxo_schema.yaml. Catches metadata drift such as
+# dce vs dcterms, http vs https ORCIDs, IRI-valued xrefs and untyped dates (#724).
+# Part of `make test`. Full report: $(REPORTDIR)/maxo-linkml-validation.txt (one line per problem).
+
+LINKML_SCHEMA =       ../schema/maxo_schema.yaml
+LINKML_CONFIG =       ../schema/validation-config.yaml
+LINKML_SOURCE =       $(TMPDIR)/maxo-linkml-source.ttl
+LINKML_DATA =         $(TMPDIR)/maxo-linkml.yaml
+LINKML_REPORT =       $(REPORTDIR)/maxo-linkml-validation.txt
+
+# Always rebuilt from the files as they are on disk: no prerequisites on $(OTHER_SRC),
+# which would otherwise rebuild the template component just to validate.
+.PHONY: linkml_source_force
+$(LINKML_SOURCE): linkml_source_force | $(TMPDIR)
+	$(ROBOT) merge -i $(SRC) $(patsubst %, -i %, $(OTHER_SRC)) --collapse-import-closure false \
+		remove --select imports --trim false \
+		convert -f ttl -o $@
+
+$(LINKML_DATA): $(LINKML_SOURCE) $(LINKML_SCHEMA) $(SCRIPTSDIR)/maxo_to_linkml.py
+	python3 $(SCRIPTSDIR)/maxo_to_linkml.py --schema $(LINKML_SCHEMA) -o $@ $<
+
+# Writes the report, prints all errors and a count of the warnings, and fails if any ERROR remains.
+.PHONY: validate_linkml
+validate_linkml: $(LINKML_DATA) $(LINKML_CONFIG) | $(REPORTDIR)
+	@echo "Validating the metadata with LinkML..."
+	@linkml-validate --config $(LINKML_CONFIG) -s $(LINKML_SCHEMA) $< > $(LINKML_REPORT); \
+		status=$$?; \
+		python3 $(SCRIPTSDIR)/maxo_to_linkml.py --report $< $(LINKML_REPORT) || exit 1; \
+		sed -n -E "s/^\[ERROR\] \[[^]]*\] /ERROR: /p" $(LINKML_REPORT); \
+		sed -n -E "s/^\[WARN\] \[[^]]*\] (.*) in \/.*$$/WARN: \1/p" $(LINKML_REPORT) | sort | uniq -c; \
+		echo "Full report: $(LINKML_REPORT)"; \
+		exit $$status
 
 #########################################
 ### Graveyard        ####################
